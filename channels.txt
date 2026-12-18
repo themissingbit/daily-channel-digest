@@ -1,0 +1,6 @@
+# One channel per line: either @handle or a UC... channel id.
+# Edit this list to change which channels the daily digest watches.
+@ElDa7ee7
+@Veritasium
+@kurzgesagt
+@3blue1brown

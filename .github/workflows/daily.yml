@@ -1,0 +1,31 @@
+name: daily-channel-digest
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build digest
+        run: python worker.py
+      - name: Commit report
+        run: |
+          git config user.name "daily-digest-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add reports
+          if git diff --cached --quiet; then
+            echo "no changes to commit"
+          else
+            git commit -m "digest $(date -u +%F)"
+            git push
+          fi

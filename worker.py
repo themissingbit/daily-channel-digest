@@ -13,8 +13,17 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 
 ATOM = {"a": "http://www.w3.org/2005/Atom"}
-CHANNEL_ID = re.compile(r'"channelId":"(UC[\w-]{22})"')
-HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; daily-digest/1.0)"}
+ID_PATTERNS = [
+    re.compile(r'"channelId":"(UC[\w-]{22})"'),
+    re.compile(r'"externalId":"(UC[\w-]{22})"'),
+    re.compile(r'/channel/(UC[\w-]{22})'),
+]
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Cookie": "CONSENT=YES+1",
+}
 WINDOW_HOURS = int(os.environ.get("WINDOW_HOURS", "48"))
 
 
@@ -28,8 +37,19 @@ def channel_id(entry):
     if entry.startswith("UC") and len(entry) == 24:
         return entry
     handle = entry.lstrip("@")
-    match = CHANNEL_ID.search(get("https://www.youtube.com/@" + handle))
-    return match.group(1) if match else None
+    for url in (
+        "https://www.youtube.com/@" + handle + "?hl=en&gl=US",
+        "https://www.youtube.com/@" + handle + "/videos?hl=en&gl=US",
+    ):
+        try:
+            html = get(url)
+        except Exception:
+            continue
+        for pattern in ID_PATTERNS:
+            match = pattern.search(html)
+            if match:
+                return match.group(1)
+    return None
 
 
 def recent_videos(cid, since):
@@ -43,11 +63,12 @@ def recent_videos(cid, since):
             continue
         if when < since:
             continue
+        link_el = entry.find("a:link", ATOM)
         found.append({
             "channel": entry.findtext("a:author/a:name", default="?", namespaces=ATOM),
             "title": entry.findtext("a:title", default="", namespaces=ATOM),
             "when": when,
-            "link": entry.findtext("a:link", default="", namespaces=ATOM),
+            "link": link_el.get("href", "") if link_el is not None else "",
         })
     return found
 

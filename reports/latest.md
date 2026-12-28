@@ -1,4 +1,4 @@
-# Channel digest - 2026-12-27 04:37 UTC
+# Channel digest - 2026-12-28 04:54 UTC
 
 Window: last 48 hours. Channels checked: 4.
 
